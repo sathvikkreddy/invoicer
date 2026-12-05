@@ -36,7 +36,7 @@ The singleton constraint permits exactly one owner. Other signed-in accounts can
 - Create, save, edit, duplicate, and cancel; no draft/issued workflow or payment status.
 - Number format `SLNP/2026-27/1`. Financial years start April 1. Numbers are assigned atomically on first save, preserved on edits, and not reused after cancellation.
 - Editing cannot move an invoice into a different financial year. Duplicate it to create a new invoice in another year.
-- Item amounts round half up to two decimals before summing. Matching seller/billing state codes apply 9% CGST + 9% SGST; different codes apply 18% IGST. Each tax component rounds to two decimals. Transport is added after taxes.
+- Item amounts round half up to two decimals before summing. Matching seller/billing state codes apply 9% CGST + 9% SGST; different codes apply 18% IGST. Each tax component rounds to two decimals. Transport is included in the taxable amount. HSN is optional on invoice items.
 - Invoice seller/billing/shipping details are snapshots. Seller details stay fixed on existing invoices; billing and shipping remain editable.
 - Quantities and unit prices accept up to two decimals. Supported units are Nos and Kgs. No aggregate quantity mixes these units.
 - Optimistic version checks prevent overwriting another saved edit. All invoice writes use database RPCs; clients cannot directly change totals, numbering, or items.
@@ -48,6 +48,10 @@ The singleton constraint permits exactly one owner. Other signed-in accounts can
 Cancellation replaces soft deletion for every saved invoice. A reason is required. The invoice remains visible with its cancellation timestamp and original number, and becomes read-only. Its number is permanently reserved; the sequence never moves backwards. Duplicate a cancelled invoice to start a separate active invoice with a new number on save.
 
 Invoice number and financial year are immutable in Postgres. A table constraint requires the invoice date to fall from April 1 through March 31 of that financial year, and the editor limits date selection to the same range. Cancellation locks the row and checks its version to prevent cancelling an outdated edit. The old delete RPC is removed. Existing soft-deleted records are retained as cancelled invoices.
+
+## Customer GSTIN
+
+Customer GSTIN is required when creating or editing a customer. React Hook Form/Zod show a field error for missing or malformed GSTINs, and the database rejects missing, blank, or malformed customer GSTINs.
 
 ## Form validation
 

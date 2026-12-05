@@ -40,6 +40,7 @@ export type Invoice = {
   financial_year?: number
   cancelled_at?: string | null
   cancellation_reason?: string
+  legacy_source?: { cancellation_date_unknown?: boolean } | null
   version?: number
   invoice_date: string
   customer_id: string
@@ -108,22 +109,19 @@ export function totals(items: Item[], transport: string, sameState: boolean) {
       ),
     new Decimal(0)
   )
+  const taxable = subtotal.plus(number(transport))
   const cgst = sameState
-    ? subtotal.mul("0.09").toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    ? taxable.mul("0.09").toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
     : new Decimal(0)
   const igst = sameState
     ? new Decimal(0)
-    : subtotal.mul("0.18").toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    : taxable.mul("0.18").toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
   return {
     subtotal: subtotal.toFixed(2),
     cgst: cgst.toFixed(2),
     sgst: cgst.toFixed(2),
     igst: igst.toFixed(2),
-    total: subtotal
-      .plus(cgst.mul(2))
-      .plus(igst)
-      .plus(number(transport))
-      .toFixed(2),
+    total: taxable.plus(cgst.mul(2)).plus(igst).toFixed(2),
   }
 }
 export const money = (value: string | number) =>

@@ -61,10 +61,6 @@ export function AuthScreen({
               <br />
               Beautifully in order.
             </h1>
-            <p className="max-w-sm text-base leading-relaxed text-brand-foreground/75">
-              A quiet workspace for your everyday business. Less time on
-              paperwork. More room for what comes next.
-            </p>
             <ul className="flex flex-col gap-4 text-sm">
               {[
                 "All your customer details, ready to use",
@@ -78,29 +74,22 @@ export function AuthScreen({
               ))}
             </ul>
           </div>
-          <p className="text-xs text-brand-foreground/60">
-            Made for the way you work.
-          </p>
         </section>
         <section className="order-first flex flex-col items-center justify-center gap-8 p-6 py-14 sm:p-12 lg:order-last">
           <div className="w-full max-w-sm">
-            <p className="mb-3 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-              Your invoicing workspace
-            </p>
             <h2 className="text-3xl font-bold tracking-tight">
               {email ? "You’re signed in." : "Welcome to Invoicer."}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {email
-                ? "Your account needs access to this workspace before you can continue."
-                : "Sign in to keep your customers and invoices together."}
-            </p>
+            {email && (
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Your account needs access to this workspace before you can
+                continue.
+              </p>
+            )}
           </div>
           <Card className="w-full max-w-sm">
             <CardHeader>
-              <CardTitle>
-                {email ? "Access pending" : "Let’s get you settled in"}
-              </CardTitle>
+              <CardTitle>{email ? "Access pending" : "Sign in"}</CardTitle>
               <CardDescription>
                 {email ? email : "Use your Google account to continue."}
               </CardDescription>
@@ -153,9 +142,6 @@ export function AuthScreen({
               )}
             </CardFooter>
           </Card>
-          <p className="max-w-sm text-center text-xs leading-relaxed text-muted-foreground">
-            Simple invoices. Thoughtful details.
-          </p>
         </section>
       </main>
     </>

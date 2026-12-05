@@ -75,7 +75,11 @@ export const invoiceSchema: z.ZodType<Invoice, Invoice> = z
           description: z.string(),
           hsn: z
             .string()
-            .regex(/^[0-9]{4,8}$/, "Enter an HSN code with 4 to 8 digits."),
+            .trim()
+            .regex(
+              /^(?:[0-9]{4,8})?$/,
+              "Enter an HSN code with 4 to 8 digits, or leave it blank."
+            ),
           quantity: amount("quantity", true),
           unit_price: amount("unit price"),
           unit: z.enum(["Nos", "Kgs"], "Select Nos or Kgs."),
@@ -99,6 +103,14 @@ export const invoiceSchema: z.ZodType<Invoice, Invoice> = z
 export const customerSchema: z.ZodType<Customer, Customer> = addressSchema(
   "customer"
 ).extend({
+  gstin: z
+    .string()
+    .trim()
+    .min(1, "Enter the customer's GSTIN.")
+    .regex(
+      /^[0-9]{2}[A-Z0-9]{13}$/,
+      "Enter a valid 15-character customer GSTIN."
+    ),
   id: z.string(),
   shipping: addressSchema("shipping"),
   terms: z.string(),

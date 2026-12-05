@@ -7,10 +7,10 @@ set local role authenticated;
 do $$
 declare c uuid; i uuid := gen_random_uuid(); j uuid := gen_random_uuid(); k uuid := gen_random_uuid(); p jsonb; n integer;
 begin
- insert into public.customers(name,address,state_code) values('Test customer','Test address','36') returning id into c;
- p:=jsonb_build_object('id',i,'invoice_date','2098-03-31','customer_id',c,'billing',jsonb_build_object('name','Test','address','Test','state_code','36'),'shipping',jsonb_build_object('name','Test','address','Test','state_code','37'),'transport','100.25','items',jsonb_build_array(jsonb_build_object('title','Liners','hsn','39201012','quantity','1.25','unit','Kgs','unit_price','100.01')));
+ insert into public.customers(name,address,state_code,gstin) values('Test customer','Test address','36','36ABCDE1234F1Z5') returning id into c;
+ p:=jsonb_build_object('id',i,'invoice_date','2098-03-31','customer_id',c,'billing',jsonb_build_object('name','Test','address','Test','state_code','36'),'shipping',jsonb_build_object('name','Test','address','Test','state_code','37'),'transport','100.25','items',jsonb_build_array(jsonb_build_object('title','Liners','hsn','','quantity','1.25','unit','Kgs','unit_price','100.01')));
  perform public.save_invoice(p);
- if not exists(select 1 from public.invoices where id=i and subtotal=125.01 and cgst=11.25 and sgst=11.25 and igst=0 and total=247.76 and invoice_number='SLNP/2097-98/1') then raise exception 'Intra-state calculation or fiscal year failed'; end if;
+ if not exists(select 1 from public.invoices where id=i and subtotal=125.01 and cgst=20.27 and sgst=20.27 and igst=0 and total=265.80 and invoice_number='SLNP/2097-98/1') then raise exception 'Intra-state calculation or fiscal year failed'; end if;
  p:=p||jsonb_build_object('version',1,'transport','0');
  perform public.save_invoice(p);
  if not exists(select 1 from public.invoices where id=i and version=2 and total=147.51 and invoice_number='SLNP/2097-98/1') then raise exception 'Edit failed'; end if;

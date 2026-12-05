@@ -7,8 +7,8 @@ set local role authenticated;
 do $$
 declare a uuid; b uuid; p jsonb; n integer; saved_business jsonb; saved_defaults jsonb;
 begin
- insert into public.customers(name,address,state_code) values('History test A','Test','36') returning id into a;
- insert into public.customers(name,address,state_code) values('History test B','Test','36') returning id into b;
+ insert into public.customers(name,address,state_code,gstin) values('History test A','Test','36','36ABCDE1234F1Z5') returning id into a;
+ insert into public.customers(name,address,state_code,gstin) values('History test B','Test','36','36ABCDE1234F1Z5') returning id into b;
  p:=jsonb_build_object('invoice_date','2096-12-01','customer_id',a,'billing',jsonb_build_object('name','Test','address','Test','state_code','36'),'shipping',jsonb_build_object('name','Test','address','Test','state_code','36'),'transport','0','items',jsonb_build_array(jsonb_build_object('title','HDPE SACKS','description','Plain Bags','hsn','39239090','quantity','10','unit','Nos','unit_price','24.75')));
  perform public.save_invoice(p||jsonb_build_object('id',gen_random_uuid()));
  perform public.save_invoice(p||jsonb_build_object('id',gen_random_uuid(),'invoice_date','2096-12-02'));

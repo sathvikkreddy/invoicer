@@ -10,28 +10,28 @@ const item = {
   unit: "Kgs",
   unit_price: "100.01",
 }
-test("intra-state tax rounds to two decimals and excludes transport", () => {
+test("intra-state tax rounds to two decimals and includes transport", () => {
   assert.deepEqual(totals([item], "100.25", true), {
     subtotal: "125.01",
-    cgst: "11.25",
-    sgst: "11.25",
+    cgst: "20.27",
+    sgst: "20.27",
     igst: "0.00",
-    total: "247.76",
+    total: "265.80",
   })
 })
 test("inter-state tax and mixed units", () => {
   assert.deepEqual(
     totals(
       [item, { ...item, unit: "Nos", quantity: "2", unit_price: "50" }],
-      "0",
+      "10",
       false
     ),
     {
       subtotal: "225.01",
       cgst: "0.00",
       sgst: "0.00",
-      igst: "40.50",
-      total: "265.51",
+      igst: "42.30",
+      total: "277.31",
     }
   )
 })

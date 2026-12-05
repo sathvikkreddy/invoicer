@@ -26,6 +26,7 @@ export type PdfInvoice = {
   preview?: boolean
   invoice_date: string
   cancelled_at?: string | null
+  legacy_source?: { cancellation_date_unknown?: boolean } | null
   cancellation_reason?: string
   seller: Business
   billing: Address
@@ -214,12 +215,14 @@ export function InvoiceDocument({ invoice: i }: { invoice: PdfInvoice }) {
               <Text style={s.strong}>
                 CANCELLED INVOICE - Not an active invoice
               </Text>
-              <Text>
-                Cancelled on{" "}
-                {new Date(i.cancelled_at).toLocaleDateString("en-IN", {
-                  timeZone: "Asia/Kolkata",
-                })}
-              </Text>
+              {!i.legacy_source?.cancellation_date_unknown && (
+                <Text>
+                  Cancelled on{" "}
+                  {new Date(i.cancelled_at).toLocaleDateString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                  })}
+                </Text>
+              )}
               <Text>Reason: {i.cancellation_reason}</Text>
             </View>
           )}
@@ -300,13 +303,13 @@ export function InvoiceDocument({ invoice: i }: { invoice: PdfInvoice }) {
           <View style={s.totals}>
             {[
               ["Items subtotal", i.subtotal],
+              ["Transport", i.transport],
               ...(Number(i.igst) > 0
                 ? [["IGST (18%)", i.igst]]
                 : [
                     ["CGST (9%)", i.cgst],
                     ["SGST (9%)", i.sgst],
                   ]),
-              ["Transport (no tax)", i.transport],
             ].map(([label, value]) => (
               <View key={label} style={s.totalLine}>
                 <Text>{label}</Text>

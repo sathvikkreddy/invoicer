@@ -229,7 +229,7 @@ test("unsaved preview accepts incomplete forms, verifies owner access, and never
   )
   assert.equal(edited.invoice_items[0]!.title, "Unsaved change")
   assert.equal(edited.subtotal, "20.50")
-  assert.equal(edited.total, "29.20")
+  assert.equal(edited.total, "30.10")
   const request = (body = incomplete) =>
     new Request("http://localhost/api/invoices/preview/pdf", {
       method: "POST",

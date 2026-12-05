@@ -56,7 +56,6 @@ test("required invoice fields return messages at their exact field paths", () =>
     "shipping.name",
     "shipping.address",
     "items.0.title",
-    "items.0.hsn",
     "items.0.unit_price",
   ])
     assert.ok(
@@ -69,6 +68,7 @@ test("decimal validation permits zero prices/transport, positive fractional quan
   const zero = valid()
   zero.transport = "0"
   zero.items[0]!.unit_price = "0"
+  zero.items[0]!.hsn = ""
   assert.equal(invoiceSchema.safeParse(zero).success, true)
   for (const [field, value, message] of [
     ["quantity", "0", "Quantity must be greater than zero."],
@@ -173,6 +173,23 @@ test("invoice defaults allow blank optional text and validate HSN and units", as
       ...seller,
       invoice_defaults: { ...defaults, item_hsn: "39239090", item_unit: "Kgs" },
     }).success,
+    true
+  )
+})
+
+test("customer GSTIN is required and checked at the GSTIN field", () => {
+  const customer = { ...address, id: "", shipping: address, terms: "" }
+  for (const gstin of ["", "   ", "36SHORT", "ABCDE1234F1Z5"]) {
+    const result = customerSchema.safeParse({ ...customer, gstin })
+    assert.equal(result.success, false)
+    assert.ok(
+      result.error!.issues.some((issue) => issue.path.join(".") === "gstin")
+    )
+  }
+  const missing = customerSchema.safeParse({ ...customer, gstin: "" })
+  assert.equal(missing.error!.issues[0]!.message, "Enter the customer's GSTIN.")
+  assert.equal(
+    customerSchema.safeParse({ ...customer, gstin: "36ABCDE1234F1Z5" }).success,
     true
   )
 })

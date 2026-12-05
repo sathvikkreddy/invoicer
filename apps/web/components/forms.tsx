@@ -7,6 +7,7 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
+  CardAction,
 } from "@workspace/ui/components/card"
 import {
   Field,
@@ -186,11 +187,13 @@ export function AddressFields({
   onChange,
   prefix,
   name,
+  gstinRequired = false,
 }: {
   value: Address
   onChange: (value: Address) => void
   prefix: string
   name?: string
+  gstinRequired?: boolean
 }) {
   const path = (key: keyof Address) =>
     name === undefined ? undefined : name ? `${name}.${key}` : key
@@ -210,7 +213,12 @@ export function AddressFields({
         label={`${prefix} GSTIN`}
         value={value.gstin}
         onChange={(v) => set("gstin", v)}
-        placeholder="Optional for unregistered customers"
+        required={gstinRequired}
+        placeholder={
+          gstinRequired
+            ? "15-character GSTIN"
+            : "Optional for unregistered customers"
+        }
       />
       <FormField
         name={path("address")}
@@ -233,10 +241,12 @@ export function AddressFields({
 export function Section({
   title,
   description,
+  action,
   children,
 }: {
   title: string
   description?: string
+  action?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -244,6 +254,7 @@ export function Section({
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
+        {action && <CardAction>{action}</CardAction>}
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>

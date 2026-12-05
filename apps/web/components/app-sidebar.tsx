@@ -21,7 +21,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 } from "@workspace/ui/components/sidebar"
@@ -51,16 +50,13 @@ export function AppSidebar({
   const { setOpenMobile } = useSidebar()
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="py-4">
+      <SidebarHeader className="h-16 justify-center border-b border-sidebar-border">
         <div className="flex items-center gap-2 overflow-hidden">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sidebar-border bg-card">
             <Package className="size-5" />
           </div>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <p className="font-semibold tracking-tight">SLNP</p>
-            <p className="truncate text-xs text-muted-foreground">
-              Business workspace
-            </p>
           </div>
           <Button
             variant="ghost"
@@ -73,7 +69,6 @@ export function AppSidebar({
           </Button>
         </div>
       </SidebarHeader>
-      <SidebarSeparator />
       <SidebarContent>
         <SidebarGroup>
           <nav aria-label="Main navigation">

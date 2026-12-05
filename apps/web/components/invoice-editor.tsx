@@ -1,5 +1,5 @@
 "use client"
-import { Plus, Trash2, Copy } from "lucide-react"
+import { Plus, Trash2, Copy, ClipboardPaste } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { FieldGroup } from "@workspace/ui/components/field"
 import {
@@ -10,6 +10,11 @@ import {
   CardContent,
 } from "@workspace/ui/components/card"
 import { Separator } from "@workspace/ui/components/separator"
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@workspace/ui/components/tooltip"
 import { AddressFields, FormField, FormSelect, Section } from "./forms"
 import { ValidatedForm } from "./validated-form"
 import { ItemAutocomplete } from "./item-autocomplete"
@@ -122,6 +127,18 @@ export function InvoiceEditor({
                 value={e.po_reference}
                 onChange={(v) => onChange({ ...e, po_reference: v })}
               />
+              <FormField
+                name="vehicle_number"
+                label="Vehicle number"
+                value={e.vehicle_number}
+                onChange={(v) => onChange({ ...e, vehicle_number: v })}
+              />
+              <FormField
+                name="eway_number"
+                label="E-way bill number"
+                value={e.eway_number}
+                onChange={(v) => onChange({ ...e, eway_number: v })}
+              />
             </FieldGroup>
             {!customers.length && (
               <p className="mt-4 text-sm text-muted-foreground">
@@ -138,16 +155,29 @@ export function InvoiceEditor({
                 onChange={(v) => onChange({ ...e, billing: v })}
               />
             </Section>
-            <Section title="Ship to">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mb-4"
-                onClick={() => onChange({ ...e, shipping: { ...e.billing } })}
-              >
-                Copy billing details
-              </Button>
+            <Section
+              title="Ship to"
+              action={
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Copy billing details"
+                        onClick={() =>
+                          onChange({ ...e, shipping: { ...e.billing } })
+                        }
+                      />
+                    }
+                  >
+                    <ClipboardPaste />
+                  </TooltipTrigger>
+                  <TooltipContent>Copy billing details</TooltipContent>
+                </Tooltip>
+              }
+            >
               <AddressFields
                 name="shipping"
                 prefix="Shipping"
@@ -156,10 +186,7 @@ export function InvoiceEditor({
               />
             </Section>
           </div>
-          <Section
-            title="Items"
-            description="Use descriptions for product specifications and packing details."
-          >
+          <Section title="Items">
             <div className="flex flex-col gap-5">
               {e.items.map((item, index) => (
                 <div
@@ -254,7 +281,7 @@ export function InvoiceEditor({
                               ),
                             })
                           }
-                          required
+                          required={key !== "hsn"}
                           type={
                             key === "quantity" || key === "unit_price"
                               ? "number"
@@ -308,8 +335,6 @@ export function InvoiceEditor({
             <FieldGroup>
               {(
                 [
-                  ["vehicle_number", "Vehicle number"],
-                  ["eway_number", "E-way bill number"],
                   ["terms", "Terms"],
                   ["notes", "Notes"],
                 ] as const
@@ -326,7 +351,7 @@ export function InvoiceEditor({
             </FieldGroup>
           </Section>
         </div>
-        <div className="xl:sticky xl:top-6">
+        <div className="xl:sticky xl:top-22">
           <Card>
             <CardHeader>
               <CardTitle>Invoice summary</CardTitle>
@@ -371,8 +396,9 @@ export function InvoiceEditor({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Transport is added without tax. Preview never saves. Download
-                validates and saves any changes before exporting.
+                GST applies to the item subtotal and transport. Preview never
+                saves. Save to device validates and saves any changes before
+                exporting.
               </p>
             </CardContent>
           </Card>
