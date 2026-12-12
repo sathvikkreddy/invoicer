@@ -1,0 +1,7 @@
+@import "@workspace/ui/globals.css";
+@source "./components";
+@source "./features";
+:root {
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "Geist Mono Variable", monospace;
+}

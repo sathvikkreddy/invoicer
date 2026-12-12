@@ -1,5 +1,3 @@
-"use client"
-
 import { useState, type RefCallback } from "react"
 import { CalendarDays } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"

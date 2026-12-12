@@ -1,12 +1,6 @@
-import React from "react"
-import {
-  Document,
-  Page,
-  View,
-  Text,
-  StyleSheet,
-  Font,
-} from "@react-pdf/renderer"
+import { Document, Page, View, Text, Font } from "@react-pdf/renderer"
+import { createTw } from "react-pdf-tailwind"
+import Decimal from "decimal.js"
 import type { Address, Business } from "../invoice"
 import { amountInWords, currency, decimal } from "./format"
 
@@ -49,92 +43,52 @@ export type PdfInvoice = {
 Font.registerHyphenationCallback((word) =>
   word.length > 24 ? word.match(/.{1,20}/gu) || [word] : [word]
 )
-const s = StyleSheet.create({
+const tw = createTw({})
+const rule = "0.55 solid #111111"
+const row = { ...tw("flex-row"), borderLeft: rule, borderBottom: rule }
+const cell = { ...tw("px-1 py-0.5"), borderRight: rule }
+const gridWidth = (cells: number) => `${cells * 5}%`
+const s = {
   page: {
-    backgroundColor: "#ffffff",
-    padding: 34,
-    paddingBottom: 55,
-    fontFamily: "InvoiceSans",
-    fontSize: 8.5,
-    color: "#222b35",
-    lineHeight: 1.5,
+    padding: 18,
+    paddingBottom: 34,
+    fontFamily: "Times-Roman",
+    fontSize: 10,
+    lineHeight: 1.2,
   },
-  header: {
-    borderBottom: "2 solid #264675",
-    paddingBottom: 12,
-    marginBottom: 14,
-    flexDirection: "row",
-    gap: 18,
-  },
-  seller: { flex: 1 },
-  name: { fontSize: 14, fontWeight: 700, color: "#203b62", marginBottom: 5 },
-  muted: { color: "#5f6b79" },
-  small: { fontSize: 7.5, color: "#5f6b79" },
-  invoiceTitle: {
-    fontSize: 15,
-    fontWeight: 700,
-    color: "#203b62",
-    marginBottom: 6,
-  },
-  meta: { flexDirection: "row", gap: 12, marginBottom: 14 },
-  metaCell: { flex: 1 },
-  label: {
-    fontSize: 7,
-    color: "#5f6b79",
-    marginBottom: 3,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  strong: { fontWeight: 700 },
-  addresses: { flexDirection: "row", gap: 16, marginBottom: 18 },
-  address: { flex: 1, border: "0.6 solid #d9dee5", padding: 10 },
-  tableHeader: {
-    flexDirection: "row",
-    backgroundColor: "#edf1f6",
-    borderBottom: "0.7 solid #c8d1de",
-    paddingVertical: 7,
-    marginTop: 2,
-    fontSize: 7.5,
-    fontWeight: 700,
-  },
-  row: {
-    flexDirection: "row",
-    borderBottom: "0.5 solid #e0e4e9",
-    paddingVertical: 9,
-  },
-  cell: { paddingHorizontal: 5 },
-  right: { textAlign: "right" },
-  desc: { fontSize: 8, color: "#5f6b79", marginTop: 3 },
-  summary: { flexDirection: "row", gap: 24, marginTop: 18 },
-  words: { flex: 1 },
-  totals: { width: 205 },
+  header: { ...tw("text-center py-1"), border: rule },
+  name: tw("text-xl font-bold uppercase"),
+  invoiceTitle: { ...tw("text-base font-bold mt-1 pt-1"), borderTop: rule },
+  strong: tw("font-bold"),
+  small: tw("text-xs"),
+  label: tw("font-bold"),
+  meta: row,
+  metaCell: { ...cell, flex: 1 },
+  addresses: row,
+  address: { ...cell, flex: 1 },
+  row: { ...row, minHeight: 60 },
+  cell,
+  right: tw("text-right"),
+  desc: tw("mt-1"),
+  tableHeader: { ...row, ...tw("font-bold text-center"), fontSize: 9 },
+  summary: row,
+  words: { ...cell, width: gridWidth(10) },
+  totals: { width: gridWidth(10), borderRight: rule },
   totalLine: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 4,
-    gap: 12,
+    ...tw("flex-row justify-between px-1 py-0.5"),
+    borderBottom: rule,
   },
-  grandTotal: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderTop: "1 solid #264675",
-    marginTop: 5,
-    paddingTop: 9,
-    fontSize: 12,
-    fontWeight: 700,
-    color: "#203b62",
+  grandTotal: tw("flex-row justify-between px-1 py-1 font-bold"),
+  section: { ...cell, width: gridWidth(8) },
+  sign: {
+    ...cell,
+    width: gridWidth(8),
+    ...tw("text-center justify-between"),
+    minHeight: 82,
   },
-  section: { marginTop: 16 },
-  sign: { marginTop: 12, alignItems: "flex-end" },
-  footer: {
-    position: "absolute",
-    top: 800,
-    left: 34,
-    fontSize: 7,
-    color: "#5f6b79",
-  },
-})
-const widths = ["5%", "36%", "12%", "11%", "8%", "13%", "15%"]
+  footer: { ...tw("absolute text-right"), bottom: 13, right: 18, fontSize: 8 },
+}
+const widths = [1, 9, 2, 2, 2, 2, 2].map(gridWidth)
 function AddressBlock({ label, value }: { label: string; value: Address }) {
   return (
     <View style={s.address}>
@@ -157,50 +111,14 @@ export function InvoiceDocument({ invoice: i }: { invoice: PdfInvoice }) {
     >
       <Page size="A4" style={s.page} wrap>
         <View style={s.header} fixed>
-          <View style={s.seller}>
-            <Text style={s.name}>{i.seller.name}</Text>
-            <Text>{i.seller.address}</Text>
-            <Text style={s.small}>
-              {[i.seller.email, i.seller.phone].filter(Boolean).join("  |  ")}
-            </Text>
-            <Text style={{ marginTop: 4 }}>
-              GSTIN: {i.seller.gstin} | State code: {i.seller.state_code}
-            </Text>
-          </View>
-          <View style={{ width: 165, alignItems: "flex-end" }}>
-            <Text style={s.invoiceTitle}>TAX INVOICE</Text>
-            {i.preview && (
-              <Text style={{ ...s.strong, color: "#a36514", marginBottom: 4 }}>
-                PREVIEW - UNSAVED
-              </Text>
-            )}
-            {i.cancelled_at && (
-              <Text
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: "#a3212f",
-                  marginBottom: 4,
-                }}
-              >
-                CANCELLED
-              </Text>
-            )}
-            <Text style={s.strong}>{i.invoice_number}</Text>
-            <Text>
-              {i.invoice_date
-                ? new Date(`${i.invoice_date}T00:00:00Z`).toLocaleDateString(
-                    "en-GB",
-                    {
-                      timeZone: "UTC",
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    }
-                  )
-                : "Date not set"}
-            </Text>
-          </View>
+          <Text style={s.name}>{i.seller.name}</Text>
+          <Text>{i.seller.address}</Text>
+          {i.seller.email && <Text>Email ID: {i.seller.email}</Text>}
+          {i.seller.phone && <Text>Cell No.: {i.seller.phone}</Text>}
+          <Text>GSTIN: {i.seller.gstin}</Text>
+          <Text style={s.invoiceTitle}>TAX INVOICE</Text>
+          {i.preview && <Text>PREVIEW - UNSAVED</Text>}
+          {i.cancelled_at && <Text>CANCELLED</Text>}
         </View>
         <View wrap={false}>
           {i.cancelled_at && (
@@ -226,17 +144,20 @@ export function InvoiceDocument({ invoice: i }: { invoice: PdfInvoice }) {
               <Text>Reason: {i.cancellation_reason}</Text>
             </View>
           )}
+          <View style={[s.meta, s.strong]}>
+            <Text style={s.metaCell}>Invoice No: {i.invoice_number}</Text>
+            <Text style={s.metaCell}>
+              Invoice Date:{" "}
+              {i.invoice_date.split("-").reverse().join("-") || "Date not set"}
+            </Text>
+          </View>
           <View style={s.meta}>
-            {[
-              ["PO reference", i.po_reference],
-              ["Vehicle number", i.vehicle_number],
-              ["E-way bill number", i.eway_number],
-            ].map(([label, value]) => (
-              <View key={label} style={s.metaCell}>
-                <Text style={s.label}>{label}</Text>
-                <Text>{value || "-"}</Text>
-              </View>
-            ))}
+            <Text style={s.metaCell}>State code: {i.seller.state_code}</Text>
+            <Text style={s.metaCell}>E-Way Bill No: {i.eway_number}</Text>
+          </View>
+          <View style={s.meta}>
+            <Text style={s.metaCell}>P.O No &amp; Date: {i.po_reference}</Text>
+            <Text style={s.metaCell}>Vehicle No: {i.vehicle_number}</Text>
           </View>
           <View style={s.addresses}>
             <AddressBlock label="Bill to" value={i.billing} />
@@ -245,7 +166,7 @@ export function InvoiceDocument({ invoice: i }: { invoice: PdfInvoice }) {
         </View>
         <View style={s.tableHeader} fixed minPresenceAhead={50}>
           {[
-            "No.",
+            "S.No",
             "Product / description",
             "HSN",
             "Quantity",
@@ -292,6 +213,25 @@ export function InvoiceDocument({ invoice: i }: { invoice: PdfInvoice }) {
               </Text>
             </View>
           ))}
+        {Array.from(
+          { length: Math.max(0, 4 - i.invoice_items.length) },
+          (_, index) => (
+            <View key={index} style={s.row} wrap={false}>
+              {widths.map((width, n) => (
+                <View key={n} style={[s.cell, { width }]} />
+              ))}
+            </View>
+          )
+        )}
+        <View style={s.meta}>
+          <Text style={[s.cell, s.right, { width: gridWidth(14) }]}>
+            Total Quantity:{" "}
+            {i.invoice_items
+              .reduce((sum, item) => sum.plus(item.quantity), new Decimal(0))
+              .toFixed(2)}
+          </Text>
+          <View style={[s.cell, { width: gridWidth(6) }]} />
+        </View>
         <View style={s.summary} wrap={false}>
           <View style={s.words}>
             <Text style={s.label}>Amount in words</Text>
@@ -313,39 +253,34 @@ export function InvoiceDocument({ invoice: i }: { invoice: PdfInvoice }) {
             ].map(([label, value]) => (
               <View key={label} style={s.totalLine}>
                 <Text>{label}</Text>
-                <Text>{currency(value!)}</Text>
+                <Text>
+                  <Text style={{ fontFamily: "InvoiceSans" }}>₹</Text>
+                  {currency(value!).slice(1)}
+                </Text>
               </View>
             ))}
             <View style={s.grandTotal}>
               <Text>Total</Text>
-              <Text>{currency(i.total)}</Text>
+              <Text>
+                <Text style={{ fontFamily: "InvoiceSans" }}>₹</Text>
+                {currency(i.total).slice(1)}
+              </Text>
             </View>
           </View>
         </View>
-        {i.terms && (
+        <View style={s.meta}>
           <View style={s.section}>
-            <Text style={s.label} minPresenceAhead={20}>
-              Terms
-            </Text>
+            <Text style={s.label}>Notes</Text>
+            <Text>{i.notes}</Text>
+            <Text style={[s.label, tw("mt-2")]}>Terms</Text>
             <Text>{i.terms}</Text>
           </View>
-        )}
-        {i.notes && (
-          <View style={s.section}>
-            <Text style={s.label} minPresenceAhead={20}>
-              Notes
-            </Text>
-            <Text>{i.notes}</Text>
-          </View>
-        )}
-        {!i.cancelled_at && !i.preview && (
+          <View style={[s.cell, { width: gridWidth(4) }]} />
           <View style={s.sign} wrap={false}>
-            <Text style={s.small}>For {i.seller.name}</Text>
-            <Text style={{ marginTop: 16, fontSize: 8 }}>
-              Authorised signatory
-            </Text>
+            <Text style={s.strong}>For {i.seller.name}</Text>
+            <Text>Authorised signatory</Text>
           </View>
-        )}
+        </View>
         <Text
           style={s.footer}
           wrap={false}

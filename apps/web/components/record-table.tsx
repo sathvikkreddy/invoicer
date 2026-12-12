@@ -1,5 +1,3 @@
-"use client"
-
 import { useState, type ReactNode } from "react"
 import { Columns3 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
@@ -10,11 +8,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuCheckboxItem,
 } from "@workspace/ui/components/dropdown-menu"
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@workspace/ui/components/tooltip"
 import {
   Table,
   TableHeader,
@@ -31,30 +24,6 @@ export type RecordColumn<T> = {
   render: (row: T) => ReactNode
   footer?: ReactNode
   align?: "right"
-}
-
-export function TableAction({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            className="inline-flex"
-            onClick={(event) => event.stopPropagation()}
-          />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  )
 }
 
 export function RecordTable<T extends { id: string }>({

@@ -1,14 +1,15 @@
 -- Runs in a transaction and leaves no users, invoices, customers, or sequences behind.
 begin;
-insert into auth.users(id,email) select '11111111-1111-4111-8111-111111111111','invoice-test@example.invalid' where not exists(select 1 from public.app_owner);
-insert into public.app_owner(user_id) select '11111111-1111-4111-8111-111111111111' where not exists(select 1 from public.app_owner);
-select set_config('request.jwt.claim.sub',(select user_id::text from public.app_owner),true);
+insert into auth.users(id,email) values('11111111-1111-4111-8111-111111111111','invoice-test@example.invalid') on conflict(id) do nothing;
+insert into public.business_memberships(business_id,user_id,role)
+ values('00000000-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111','owner') on conflict do nothing;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 set local role authenticated;
 do $$
 declare c uuid; i uuid := gen_random_uuid(); j uuid := gen_random_uuid(); k uuid := gen_random_uuid(); p jsonb; n integer;
 begin
- insert into public.customers(name,address,state_code,gstin) values('Test customer','Test address','36','36ABCDE1234F1Z5') returning id into c;
- p:=jsonb_build_object('id',i,'invoice_date','2098-03-31','customer_id',c,'billing',jsonb_build_object('name','Test','address','Test','state_code','36'),'shipping',jsonb_build_object('name','Test','address','Test','state_code','37'),'transport','100.25','items',jsonb_build_array(jsonb_build_object('title','Liners','hsn','','quantity','1.25','unit','Kgs','unit_price','100.01')));
+ insert into public.customers(business_id,name,address,state_code,gstin) values('00000000-0000-4000-8000-000000000001','Test customer','Test address','36','36ABCDE1234F1Z5') returning id into c;
+ p:=jsonb_build_object('business_id','00000000-0000-4000-8000-000000000001','id',i,'invoice_date','2098-03-31','customer_id',c,'billing',jsonb_build_object('name','Test','address','Test','state_code','36'),'shipping',jsonb_build_object('name','Test','address','Test','state_code','37'),'transport','100.25','items',jsonb_build_array(jsonb_build_object('title','Liners','hsn','','quantity','1.25','unit','Kgs','unit_price','100.01')));
  perform public.save_invoice(p);
  if not exists(select 1 from public.invoices where id=i and subtotal=125.01 and cgst=20.27 and sgst=20.27 and igst=0 and total=265.80 and invoice_number='SLNP/2097-98/1') then raise exception 'Intra-state calculation or fiscal year failed'; end if;
  p:=p||jsonb_build_object('version',1,'transport','0');

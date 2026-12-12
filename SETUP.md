@@ -1,14 +1,14 @@
 # Invoicer setup
 
-The app uses Next.js, shadcn/ui (Base UI), and the existing Supabase project `rlzryucgdfsvqlijvjxr`.
+The app uses React and Vite, shadcn/ui (Base UI), and the existing Supabase project `rlzryucgdfsvqlijvjxr`.
 
 ## Run locally
 
 Install dependencies with `pnpm install`, then run `pnpm dev`. Configure `apps/web/.env.local`:
 
 ```dotenv
-NEXT_PUBLIC_SUPABASE_URL=https://rlzryucgdfsvqlijvjxr.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key from Supabase>
+VITE_SUPABASE_URL=https://rlzryucgdfsvqlijvjxr.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key from Supabase>
 ```
 
 The development environment is already configured. No service-role key is used.
@@ -18,18 +18,8 @@ The development environment is already configured. No service-role key is used.
 1. Create a Web application OAuth client in Google Cloud and configure its consent screen. If the consent screen is in testing mode, add your account as a test user.
 2. Add `https://rlzryucgdfsvqlijvjxr.supabase.co/auth/v1/callback` as an authorized redirect URI on that OAuth client.
 3. Enable Google in Supabase Authentication → Sign In / Providers. Enter the client ID and secret there, keeping the secret out of the app.
-4. In Supabase Authentication → URL Configuration, add `http://localhost:3000` to Redirect URLs. Add the production origin when deploying, and set the Site URL appropriately.
-5. Sign in through the app once. It will show an access-pending screen until the account is authorized.
-6. Run this in the Supabase SQL editor, replacing the email with your exact Google account email:
-
-```sql
-insert into public.app_owner (user_id)
-select id from auth.users
-where lower(email) = lower('YOUR_GOOGLE_EMAIL')
-  and email_confirmed_at is not null;
-```
-
-The singleton constraint permits exactly one owner. Other signed-in accounts cannot read business data or create invoices. Reload after authorization. Do not grant owner access automatically to the first person who signs in.
+4. In Supabase Authentication → URL Configuration, add `http://localhost:5173` to Redirect URLs. Add the production origin when deploying, and set the Site URL appropriately.
+5. Sign in and complete business setup if your account has no membership.
 
 ## Invoice behaviour
 
@@ -59,15 +49,17 @@ React Hook Form and Zod validate invoices, customers, business settings, and can
 
 ## Navigation
 
-The Next.js App Router serves `/invoices`, `/invoices/new`, `/invoices/[id]`, `/customers`, `/customers/new`, `/customers/[id]`, and `/settings`. `/` redirects to `/invoices`. A shared layout preserves the workspace and sidebar while the URL selects the screen. Record links support reloads, bookmarks, and browser Back/Forward; individual records are fetched by ID independently of the list limit. Duplication opens `/invoices/new?duplicate=[id]`. Unsaved edits prompt before leaving.
+React Router serves `/invoices`, `/invoices/new`, `/invoices/[id]`, `/customers`, `/customers/new`, `/customers/[id]`, `/payments`, `/purchases`, and `/settings`. `/` redirects to `/invoices`. A shared layout preserves the workspace and sidebar while the URL selects the screen. Record links support reloads, bookmarks, and browser Back/Forward; individual records are fetched by ID independently of the list limit. Duplication opens `/invoices/new?duplicate=[id]`. Unsaved edits prompt before leaving.
 
 ## PDF preview and download
 
-Use the preview (eye) and download buttons in the invoice list. The editor has Preview, Save, and Download. Preview renders current form values, including missing or invalid details, without validation or database writes. It is labelled PREVIEW - UNSAVED and never assigns an invoice number. Save validates and persists. Download validates, saves new/changed invoices, then exports their saved PDF with the assigned number. Saved, unchanged and cancelled invoices download without another save. Unsaved previews cannot be downloaded directly from the preview dialog.
+Open an invoice to preview, download, duplicate, or cancel it. Saved invoices open read-only. Edit switches to Cancel and Save. Cancel discards the draft, and Save validates and persists it. The Preview tab can render unsaved form values without a database write. Download PDF exports the saved invoice.
 
-The server renders A4 documents with `@react-pdf/renderer`; the preview displays those same bytes using `react-pdf` and a bundled PDF.js worker. Run the app on Node.js 22.13 or newer. The worker dependency must stay pinned to the exact `pdfjs-dist` version required by `react-pdf` when upgrading.
+The browser renders PDFs with `@react-pdf/renderer` and displays previews with `react-pdf` and its bundled PDF.js worker. Saved invoices load through Supabase under business RLS.
 
-`/api/invoices/[id]/pdf` validates a bearer token using Supabase Auth and loads the saved header and ordered items under RLS. Missing or inaccessible invoices return 404. Cancelled invoices can be downloaded and are marked CANCELLED, with their cancellation date and reason. Responses are private and non-cacheable. No PDF storage bucket or service-role key is required. The separate POST `/api/invoices/preview/pdf` verifies the same session and owner access through business RLS, then renders the supplied form snapshot with permissive display fallbacks. It only reads seller details; it never calls save or touches invoice sequences.
+## Static hosting
+
+Build with `pnpm build` using Node.js 22.13 or newer and the public Vite environment variables above. Publish `apps/web/dist` at the site root. Serve existing assets directly and rewrite unmatched application routes to `/index.html`.
 
 Downloaded PDFs and saved-list previews use saved seller/customer snapshots and stored totals; they do not recompute taxes or replace existing invoice details with current defaults. Embedded static Lato fonts include the rupee symbol. Their license is in `apps/web/public/fonts/OFL.txt`.
 
@@ -75,19 +67,18 @@ The layout supports long descriptions and repeated headers across pages. It incl
 
 ## Database and checks
 
-The migration in `supabase/migrations/` is already applied to the hosted project. Do not reapply it there. The owner is intentionally unprovisioned pending your Google email.
+The migration in `supabase/migrations/` is already applied to the hosted project. Do not reapply it there.
 
 ```sh
 pnpm typecheck
 pnpm lint
 pnpm build
-node --test apps/web/lib/invoice.test.mjs
-pnpm --filter web test:pdf
+pnpm --filter web test
 ```
 
 `supabase/tests/invoices.sql` tests calculations, edits, stale writes, fiscal-year reset, cancellation, precision, direct-write restrictions, and non-owner isolation. It runs in a transaction and rolls back all fixtures. Run against a development database with unused financial years 2097 and 2098. It reuses the existing owner for the transaction or creates a temporary owner when none exists; all fixtures are rolled back.
 
-Google OAuth end-to-end testing requires the external Google provider configuration and owner authorization above.
+Google OAuth end-to-end testing requires the external Google provider configuration and an authorized redirect origin.
 
 ## Item reuse and invoice defaults
 

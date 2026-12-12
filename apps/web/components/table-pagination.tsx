@@ -1,5 +1,3 @@
-"use client"
-
 import { useId, useState } from "react"
 import {
   ChevronsLeft,
@@ -16,12 +14,25 @@ import {
   PaginationItem,
 } from "@workspace/ui/components/pagination"
 
-export function useTablePagination<T>(rows: T[], filterKey: string) {
+export function usePaginationControls(filterKey: string) {
   const [pageSize, setPageSize] = useState<number | "all">(10)
   const [position, setPosition] = useState({ key: filterKey, page: 0 })
   if (position.key !== filterKey) {
     setPosition({ key: filterKey, page: 0 })
   }
+  return { pageSize, setPageSize, position, setPosition }
+}
+
+export function useTablePagination<T>(rows: T[], filterKey: string) {
+  return paginate(rows, filterKey, usePaginationControls(filterKey))
+}
+
+export function paginate<T>(
+  rows: T[],
+  filterKey: string,
+  controls: ReturnType<typeof usePaginationControls>
+) {
+  const { pageSize, setPageSize, position, setPosition } = controls
   const limit = pageSize === "all" ? Math.max(1, rows.length) : pageSize
   const pageCount = Math.max(1, Math.ceil(rows.length / limit))
   const page = Math.min(

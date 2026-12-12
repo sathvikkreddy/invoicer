@@ -12,6 +12,10 @@ export type Customer = Address & {
   terms: string
 }
 export type Business = Address & { email: string; phone: string }
+export type BusinessWorkspace = Business & {
+  id: string
+  invoice_prefix: string
+}
 export type InvoiceDefaults = {
   notes: string
   vehicle_number: string
@@ -36,6 +40,8 @@ export type Item = {
 }
 export type Invoice = {
   id: string
+  business_id?: string
+  created_by?: string | null
   invoice_number?: string
   financial_year?: number
   cancelled_at?: string | null

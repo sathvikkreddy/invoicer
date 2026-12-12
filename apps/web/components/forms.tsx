@@ -1,4 +1,3 @@
-"use client"
 import type { ReactNode, RefCallback } from "react"
 import { Controller, useFormContext } from "react-hook-form"
 import {
@@ -31,10 +30,8 @@ import { DatePicker } from "./date-picker"
 import { SelectInput } from "./select-input"
 
 type FormFieldProps = {
-  name?: string
   label: string
-  value: string
-  onChange: (value: string) => void
+  normalize?: (value: string) => string
   multiline?: boolean
   required?: boolean
   type?: string
@@ -43,14 +40,27 @@ type FormFieldProps = {
   placeholder?: string
   max?: string
 }
-export function FormField(props: FormFieldProps) {
-  return props.name ? (
+type ControlledValue = {
+  value: string
+  onChange: (value: string) => void
+}
+
+export function FormField(
+  props: FormFieldProps &
+    (
+      | ({ name: string } & Partial<ControlledValue>)
+      | ({ name?: undefined } & ControlledValue)
+    )
+) {
+  return props.name !== undefined ? (
     <RegisteredField {...props} name={props.name} />
   ) : (
     <FieldInput {...props} />
   )
 }
-function RegisteredField(props: FormFieldProps & { name: string }) {
+function RegisteredField(
+  props: FormFieldProps & { name: string } & Partial<ControlledValue>
+) {
   const { control } = useFormContext()
   return (
     <Controller
@@ -59,12 +69,14 @@ function RegisteredField(props: FormFieldProps & { name: string }) {
       render={({ field, fieldState }) => (
         <FieldInput
           {...props}
+          value={props.value ?? field.value ?? ""}
           error={fieldState.error?.message}
           inputRef={field.ref}
           onBlur={field.onBlur}
           onChange={(value) => {
-            field.onChange(value)
-            props.onChange(value)
+            const next = props.normalize?.(value) ?? value
+            field.onChange(next)
+            props.onChange?.(next)
           }}
         />
       )}
@@ -80,13 +92,16 @@ function FieldInput({
   inputRef,
   onBlur,
   name,
+  normalize: _normalize,
   required,
   ...props
-}: FormFieldProps & {
-  error?: string
-  inputRef?: RefCallback<HTMLElement>
-  onBlur?: () => void
-}) {
+}: FormFieldProps &
+  ControlledValue & {
+    name?: string
+    error?: string
+    inputRef?: RefCallback<HTMLElement>
+    onBlur?: () => void
+  }) {
   const id = label.toLowerCase().replaceAll(/[^a-z0-9]/g, "-")
   const a11y = {
     "aria-invalid": Boolean(error),
@@ -141,13 +156,14 @@ export function FormSelect({
   label,
   id,
   onChange,
+  value,
   ...props
 }: {
   name: string
   label: string
   id: string
-  value: string
-  onChange: (value: string) => void
+  value?: string
+  onChange?: (value: string) => void
   options: { value: string; label: string }[]
   placeholder?: string
   required?: boolean
@@ -163,13 +179,14 @@ export function FormSelect({
           <SelectInput
             {...props}
             id={id}
+            value={value ?? field.value ?? ""}
             inputRef={field.ref}
             onBlur={field.onBlur}
             aria-invalid={fieldState.invalid}
             aria-describedby={fieldState.invalid ? `${id}-error` : undefined}
             onChange={(value) => {
               field.onChange(value)
-              onChange(value)
+              onChange?.(value)
             }}
           />
           {fieldState.error && (
@@ -189,30 +206,32 @@ export function AddressFields({
   name,
   gstinRequired = false,
 }: {
-  value: Address
-  onChange: (value: Address) => void
   prefix: string
-  name?: string
   gstinRequired?: boolean
-}) {
-  const path = (key: keyof Address) =>
-    name === undefined ? undefined : name ? `${name}.${key}` : key
-  const set = (key: keyof Address, v: string) =>
-    onChange({ ...value, [key]: key === "gstin" ? v.toUpperCase() : v })
+} & (
+  | { name?: string; value: Address; onChange: (value: Address) => void }
+  | { name: string; value?: undefined; onChange?: undefined }
+)) {
+  function field(key: keyof Address) {
+    const path = name ? `${name}.${key}` : name === "" ? key : undefined
+    if (!value) return { name: name ? `${name}.${key}` : key }
+    return {
+      name: path,
+      value: value[key],
+      onChange: (next: string) =>
+        onChange({
+          ...value,
+          [key]: key === "gstin" ? next.toUpperCase() : next,
+        }),
+    }
+  }
   return (
     <FieldGroup>
+      <FormField {...field("name")} label={`${prefix} name`} required />
       <FormField
-        name={path("name")}
-        label={`${prefix} name`}
-        value={value.name}
-        onChange={(v) => set("name", v)}
-        required
-      />
-      <FormField
-        name={path("gstin")}
+        {...field("gstin")}
+        normalize={(value) => value.toUpperCase()}
         label={`${prefix} GSTIN`}
-        value={value.gstin}
-        onChange={(v) => set("gstin", v)}
         required={gstinRequired}
         placeholder={
           gstinRequired
@@ -221,18 +240,14 @@ export function AddressFields({
         }
       />
       <FormField
-        name={path("address")}
+        {...field("address")}
         label={`${prefix} address`}
-        value={value.address}
-        onChange={(v) => set("address", v)}
         multiline
         required
       />
       <FormField
-        name={path("state_code")}
+        {...field("state_code")}
         label={`${prefix} state code`}
-        value={value.state_code}
-        onChange={(v) => set("state_code", v)}
         required
       />
     </FieldGroup>

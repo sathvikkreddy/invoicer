@@ -50,6 +50,8 @@ const date = z.string().refine((value) => {
 export const invoiceSchema: z.ZodType<Invoice, Invoice> = z
   .object({
     id: z.string(),
+    business_id: z.uuid().optional(),
+    created_by: z.string().nullable().optional(),
     invoice_number: z.string().optional(),
     financial_year: z.number().optional(),
     version: z.number().optional(),
