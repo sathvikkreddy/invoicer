@@ -61,6 +61,21 @@ The browser renders PDFs with `@react-pdf/renderer` and displays previews with `
 
 Build with `pnpm build` using Node.js 22.13 or newer and the public Vite environment variables above. Publish `apps/web/dist` at the site root. Serve existing assets directly and rewrite unmatched application routes to `/index.html`.
 
+### Cloudflare Workers
+
+Connect the repository to Workers Builds and use these settings.
+
+| Setting | Value |
+| --- | --- |
+| Worker name | `invoicer` (match the `name` in `wrangler.jsonc`) |
+| Root directory | Repository root |
+| Build command | `pnpm build` |
+| Deploy command | `npx wrangler deploy` |
+
+Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` under **Settings → Build → Build Variables and Secrets** before deploying. Workers Builds uses the pnpm version pinned in the root `package.json`. The Wrangler config serves the Vite output and enables SPA routing for direct links and refreshes.
+
+Set the production `workers.dev` origin or custom domain as the Supabase Auth Site URL and add it to Redirect URLs for Google sign-in.
+
 Downloaded PDFs and saved-list previews use saved seller/customer snapshots and stored totals; they do not recompute taxes or replace existing invoice details with current defaults. Embedded static Lato fonts include the rupee symbol. Their license is in `apps/web/public/fonts/OFL.txt`.
 
 The layout supports long descriptions and repeated headers across pages. It includes terms/notes saved on the invoice and an unsigned signatory space. No scanned signature, bank details, copy labels, or fixed return/interest conditions are added automatically.
