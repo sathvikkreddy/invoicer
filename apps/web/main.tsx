@@ -19,6 +19,7 @@ import { CustomerFormScreen } from "@/features/customers/customer-form-screen"
 import { CustomerListScreen } from "@/features/customers/customer-list-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
 
+import { LegalPage } from "@/features/auth/legal-page"
 import { LedgerScreen } from "@/features/ledger/ledger-screen"
 
 function InvoiceRoute() {
@@ -40,6 +41,8 @@ function CustomerRoute() {
 }
 
 const router = createBrowserRouter([
+  { path: "/privacy", element: <LegalPage page="privacy" /> },
+  { path: "/terms", element: <LegalPage page="terms" /> },
   { path: "/", element: <Navigate to="/invoices" replace /> },
   {
     element: (
